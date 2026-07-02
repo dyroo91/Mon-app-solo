@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#070A1A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>THE SYSTEM</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;}
+:root{
+  --bg:#070A1A;--card:#0D1233;--card2:#0A0E26;
+  --blue:#1E78FF;--blue2:#0A3D99;--blue3:rgba(30,120,255,0.15);
+  --glow:rgba(30,120,255,0.5);--border:rgba(30,120,255,0.35);
+  --text:#FFFFFF;--dim:#4A6090;--sub:#8AA0CC;
+  --red:#FF2244;--green:#00FF88;--gold:#FFD700;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+  font-family:'Segoe UI',system-ui,sans-serif;}
+
+/* LOADING */
+#loading{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;z-index:9999;gap:20px;}
+.ld-frame{width:100px;height:100px;position:relative;display:flex;align-items:center;justify-content:center;}
+.ld-diamond{width:70px;height:70px;background:rgba(30,120,255,0.1);border:2px solid var(--blue);
+  transform:rotate(45deg);animation:ldPulse 1s ease infinite alternate;
+  box-shadow:0 0 20px var(--glow),inset 0 0 20px rgba(30,120,255,0.1);}
+.ld-inner{position:absolute;font-size:22px;font-weight:900;color:var(--blue);letter-spacing:2px;}
+.ld-title{font-size:24px;font-weight:900;letter-spacing:6px;color:#fff;text-transform:uppercase;
+  text-shadow:0 0 20px var(--blue);opacity:0;animation:ldFade 0.8s 1s forwards;}
+.ld-sub{font-size:10px;letter-spacing:4px;color:var(--blue);opacity:0;animation:ldFade 0.8s 1.5s forwards;}
+.ld-bar-wrap{width:180px;height:2px;background:rgba(30,120,255,0.1);opacity:0;animation:ldFade 0.5s 1.8s forwards;}
+.ld-bar-fill{height:100%;width:0;background:var(--blue);box-shadow:0 0 8px var(--blue);animation:ldBar 2s 2s forwards ease-out;}
+@keyframes ldPulse{from{box-shadow:0 0 15px var(--glow);}to{box-shadow:0 0 35px var(--glow),0 0 60px rgba(30,120,255,0.2);}}
+@keyframes ldFade{to{opacity:1;}}
+@keyframes ldBar{to{width:100%;}}
+
+#app{display:none;flex-direction:column;height:100%;height:100dvh;overflow:hidden;}
+
+/* TOP BAR */
+#topbar{background:rgba(7,10,26,0.98);padding:env(safe-area-inset-top,8px) 14px 8px;
+  border-bottom:1px solid var(--border);flex-shrink:0;position:relative;z-index:10;}
+.tb-inner{display:flex;align-items:center;gap:10px;}
+.tb-niv{font-size:11px;letter-spacing:1px;color:var(--sub);white-space:nowrap;}
+.tb-niv span{color:var(--blue);font-weight:800;font-size:13px;}
+.tb-xpbar{flex:1;height:6px;background:rgba(30,120,255,0.1);overflow:hidden;
+  border:1px solid rgba(30,120,255,0.2);}
+.tb-xpfill{height:100%;background:linear-gradient(90deg,var(--blue2),var(--blue));
+  transition:width 0.5s ease;box-shadow:0 0 6px var(--blue);}
+.tb-name{font-size:12px;font-weight:800;letter-spacing:1px;color:#fff;white-space:nowrap;}
+.tb-flame{font-size:20px;line-height:1;filter:drop-shadow(0 0 6px var(--blue));}
+/* Daily goal indicator */
+#goal-bar{display:flex;align-items:center;gap:8px;margin-top:6px;}
+.gb-label{font-size:9px;letter-spacing:1px;color:var(--sub);white-space:nowrap;}
+.gb-track{flex:1;height:4px;background:rgba(255,215,0,0.1);border:1px solid rgba(255,215,0,0.2);overflow:hidden;}
+.gb-fill{height:100%;background:var(--gold);box-shadow:0 0 4px var(--gold);transition:width 0.4s ease;}
+.gb-count{font-size:10px;font-weight:800;color:var(--gold);white-space:nowrap;}
+.gb-count.danger{color:var(--red);animation:blinkR 1s infinite;}
+@keyframes blinkR{0%,100%{opacity:1;}50%{opacity:0.4;}}
+
+/* SYSTEM NOTIF */
+#sysnotif{position:fixed;top:0;left:0;right:0;background:rgba(7,10,26,0.97);
+  border-bottom:1px solid var(--blue);padding:10px 16px;z-index:500;
+  transform:translateY(-100%);transition:transform 0.3s cubic-bezier(0.16,1,0.3,1);text-align:center;}
+#sysnotif.show{transform:translateY(0);}
+#sysnotif.danger{border-bottom-color:var(--red);background:rgba(26,3,8,0.97);}
+#sysnotif.victory{border-bottom-color:var(--gold);background:rgba(20,16,0,0.97);}
+.sn-bracket{font-size:10px;letter-spacing:3px;color:var(--blue);}
+#sysnotif.danger .sn-bracket{color:var(--red);}
+#sysnotif.victory .sn-bracket{color:var(--gold);}
+.sn-msg{font-size:13px;font-weight:700;color:#fff;margin:2px 0;}
+.sn-xp{font-size:16px;font-weight:900;color:var(--blue);text-shadow:0 0 10px var(--blue);}
+#sysnotif.danger .sn-xp{color:var(--red);text-shadow:0 0 10px var(--red);}
+#sysnotif.victory .sn-xp{color:var(--gold);text-shadow:0 0 10px var(--gold);}
+
+/* LEVEL UP + RANK UP */
+#lvlup{position:fixed;inset:0;background:rgba(0,0,10,0.94);z-index:600;
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;}
+.lvu-diamond{width:110px;height:110px;position:relative;display:flex;align-items:center;justify-content:center;}
+.lvu-diamond::before{content:'';position:absolute;inset:0;background:rgba(30,120,255,0.1);
+  border:2px solid var(--blue);transform:rotate(45deg);
+  animation:diamondGlow 0.6s ease infinite alternate;
+  box-shadow:0 0 30px var(--glow),inset 0 0 30px rgba(30,120,255,0.2);}
+#lvlup.rankup .lvu-diamond::before{border-color:var(--gold);box-shadow:0 0 40px rgba(255,215,0,0.5);}
+@keyframes diamondGlow{from{box-shadow:0 0 20px var(--glow);}to{box-shadow:0 0 50px var(--glow),0 0 80px rgba(30,120,255,0.3);}}
+.lvu-level{position:relative;font-size:34px;font-weight:900;color:#fff;text-shadow:0 0 15px var(--blue);}
+.lvu-title{font-size:22px;font-weight:900;letter-spacing:5px;color:#fff;text-transform:uppercase;text-align:center;}
+.lvu-rank{font-size:16px;letter-spacing:3px;font-weight:700;}
+.lvu-sub{font-size:11px;color:var(--sub);letter-spacing:2px;}
+.lvu-btn{padding:10px 28px;background:transparent;border:1px solid var(--blue);
+  color:var(--blue);font-size:11px;letter-spacing:3px;text-transform:uppercase;cursor:pointer;margin-top:6px;}
+
+/* PENALTY OVERLAY */
+#penalty-ov{position:fixed;inset:0;background:rgba(15,0,0,0.94);z-index:600;
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;}
+.pov-warn{font-size:50px;animation:blinkR 0.6s infinite;}
+.pov-title{font-size:26px;font-weight:900;letter-spacing:4px;color:var(--red);
+  text-transform:uppercase;text-shadow:0 0 20px var(--red);text-align:center;}
+.pov-msg{font-size:13px;color:#FF8888;text-align:center;max-width:280px;letter-spacing:1px;line-height:1.6;}
+.pov-xp{font-size:26px;font-weight:900;color:var(--red);text-shadow:0 0 12px var(--red);}
+.pov-btn{padding:10px 28px;background:rgba(255,34,68,0.1);border:1px solid var(--red);
+  color:var(--red);font-size:11px;letter-spacing:3px;text-transform:uppercase;cursor:pointer;margin-top:8px;}
+
+/* CONTENT */
+#content{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;}
+#content::-webkit-scrollbar{display:none;}
+.page{display:none;min-height:100%;}
+.page.active{display:block;}
+
+/* NAV */
+#nav{display:flex;background:rgba(7,10,26,0.98);border-top:1px solid var(--border);
+  padding:8px 4px calc(env(safe-area-inset-bottom,0px) + 8px);flex-shrink:0;position:relative;z-index:10;}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  background:none;border:none;cursor:pointer;padding:4px 0;}
+.nav-diamond{width:44px;height:44px;position:relative;display:flex;align-items:center;justify-content:center;}
+.nav-diamond::before{content:'';position:absolute;inset:4px;border:1px solid var(--dim);
+  transform:rotate(45deg);transition:all 0.2s;border-radius:2px;}
+.nav-btn.active .nav-diamond::before{border-color:var(--blue);background:rgba(30,120,255,0.12);
+  box-shadow:0 0 12px var(--glow);}
+.nav-icon{font-size:17px;position:relative;z-index:1;}
+.nav-label{font-size:8px;letter-spacing:1px;color:var(--dim);text-transform:uppercase;}
+.nav-btn.active .nav-label{color:var(--blue);}
+
+/* PAGE HEADER */
+.page-hdr{padding:18px 16px 12px;}
+.ph-title{font-size:26px;font-weight:900;text-transform:uppercase;letter-spacing:2px;color:#fff;line-height:1.1;}
+.ph-sub{font-size:10px;color:var(--sub);letter-spacing:2px;margin-top:4px;text-transform:uppercase;}
+.ph-badge{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  width:60px;height:60px;position:relative;flex-shrink:0;}
+.ph-badge::before{content:'';position:absolute;inset:0;border:2px solid var(--blue);
+  transform:rotate(45deg);background:rgba(30,120,255,0.08);box-shadow:0 0 10px rgba(30,120,255,0.3);}
+.ph-badge-val{position:relative;font-size:18px;font-weight:900;color:#fff;}
+.ph-badge-lbl{position:relative;font-size:7px;letter-spacing:2px;color:var(--blue);text-transform:uppercase;}
+.ph-top{display:flex;justify-content:space-between;align-items:center;}
+
+/* CARD */
+.sl-card{background:var(--card);border:1px solid var(--border);margin:0 12px 10px;
+  box-shadow:0 0 12px rgba(30,120,255,0.08);}
+.sl-card.danger-card{border-color:rgba(255,34,68,0.5);box-shadow:0 0 15px rgba(255,34,68,0.15);}
+.sl-card.bonus-card{border-color:rgba(255,215,0,0.4);box-shadow:0 0 15px rgba(255,215,0,0.1);}
+.sl-card-header{display:flex;align-items:center;gap:8px;padding:12px 14px;
+  border-bottom:1px solid rgba(30,120,255,0.12);}
+.danger-card .sl-card-header{border-bottom-color:rgba(255,34,68,0.2);}
+.bonus-card .sl-card-header{border-bottom-color:rgba(255,215,0,0.15);}
+.ch-icon{color:var(--blue);font-size:14px;}
+.ch-title{font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#fff;}
+.ch-add{margin-left:auto;width:28px;height:28px;border-radius:50%;
+  background:rgba(30,120,255,0.15);border:1px solid var(--blue);color:var(--blue);
+  font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+
+/* QUEST ITEM */
+.quest-item{display:flex;align-items:center;gap:10px;padding:12px 14px;
+  border-bottom:1px solid rgba(30,120,255,0.06);}
+.quest-item:last-child{border-bottom:none;}
+.q-check{width:28px;height:28px;flex-shrink:0;background:rgba(30,120,255,0.1);
+  border:2px solid rgba(30,120,255,0.4);display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:all 0.2s;font-size:14px;color:#fff;font-weight:900;}
+.q-check.done{background:var(--blue);border-color:var(--blue);box-shadow:0 0 8px var(--glow);}
+.q-check.pen-check{border-color:rgba(255,34,68,0.5);background:rgba(255,34,68,0.08);}
+.q-check.pen-check.done{background:var(--red);border-color:var(--red);box-shadow:0 0 8px rgba(255,34,68,0.5);}
+.q-check.bonus-check{border-color:rgba(255,215,0,0.5);background:rgba(255,215,0,0.06);}
+.q-check.bonus-check.done{background:var(--gold);border-color:var(--gold);color:#000;box-shadow:0 0 8px rgba(255,215,0,0.5);}
+.q-text{flex:1;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;transition:all 0.2s;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;}
+.q-text.done{color:var(--dim);text-decoration:line-through;}
+.q-xp{font-size:12px;font-weight:800;color:var(--blue);flex-shrink:0;}
+.q-del{width:26px;height:26px;border-radius:50%;background:rgba(255,34,68,0.1);
+  border:1px solid rgba(255,34,68,0.3);color:var(--red);font-size:12px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+
+/* TIMER */
+.timer-box{padding:12px 14px;text-align:center;}
+.timer-val{font-size:17px;font-weight:900;color:var(--red);letter-spacing:3px;
+  text-shadow:0 0 10px rgba(255,34,68,0.5);}
+.timer-warn{font-size:9px;color:var(--sub);letter-spacing:1px;margin-top:4px;text-transform:uppercase;}
+
+/* CATEGORY CARDS */
+.cat-card{background:var(--card);border:1px solid var(--border);margin:0 12px 10px;
+  padding:16px 14px;display:flex;align-items:center;gap:14px;cursor:pointer;
+  box-shadow:0 0 10px rgba(30,120,255,0.06);transition:all 0.2s;}
+.cat-card:active{background:rgba(30,120,255,0.08);}
+.cat-icon-wrap{width:46px;height:46px;display:flex;align-items:center;justify-content:center;
+  font-size:25px;flex-shrink:0;filter:drop-shadow(0 0 6px rgba(30,120,255,0.4));}
+.cat-info{flex:1;min-width:0;}
+.cat-name{font-size:15px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:#fff;}
+.cat-bar{height:3px;background:rgba(30,120,255,0.1);margin-top:6px;border:1px solid rgba(30,120,255,0.15);}
+.cat-bar-fill{height:100%;background:var(--blue);box-shadow:0 0 4px var(--blue);}
+.cat-count{font-size:10px;color:var(--sub);margin-top:3px;}
+.cat-arr{color:var(--blue);font-size:18px;}
+
+/* STATUS */
+.stat-profile{background:var(--card);border:1px solid var(--border);margin:0 12px 10px;padding:14px;}
+.sp-top{display:flex;gap:14px;align-items:center;}
+.sp-avatar{width:60px;height:60px;border-radius:50%;background:rgba(30,120,255,0.1);
+  border:2px solid var(--border);display:flex;align-items:center;justify-content:center;
+  font-size:26px;flex-shrink:0;}
+.sp-info{flex:1;min-width:0;}
+.sp-row{font-size:11px;color:var(--sub);margin-bottom:3px;letter-spacing:1px;text-transform:uppercase;}
+.sp-row span{color:#fff;font-weight:700;}
+.sp-level{text-align:right;flex-shrink:0;}
+.sp-lv-num{font-size:38px;font-weight:900;color:var(--blue);text-shadow:0 0 15px var(--blue);line-height:1;}
+.sp-lv-lbl{font-size:8px;letter-spacing:2px;color:var(--dim);}
+.stats-grid{background:var(--card);border:1px solid var(--border);margin:0 12px 10px;padding:14px;}
+.sg-title{font-size:10px;letter-spacing:3px;color:var(--blue);margin-bottom:12px;}
+.sg-rows{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.stat-row{display:flex;align-items:center;gap:8px;}
+.stat-icon{font-size:15px;width:20px;text-align:center;}
+.stat-label{font-size:10px;color:var(--sub);letter-spacing:1px;text-transform:uppercase;flex:1;}
+.stat-val{font-size:14px;font-weight:800;color:#fff;}
+.points-diamond{width:34px;height:34px;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.points-diamond::before{content:'';position:absolute;inset:0;border:1px solid var(--blue);
+  transform:rotate(45deg);background:rgba(30,120,255,0.1);}
+.points-diamond span{position:relative;color:var(--blue);font-size:16px;font-weight:900;}
+.rank-box{background:var(--card);border:1px solid var(--border);margin:0 12px 8px;padding:12px 14px;
+  display:flex;align-items:center;gap:12px;}
+.rank-diamond{width:48px;height:48px;position:relative;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.rank-info-col{flex:1;min-width:0;}
+.ri-name{font-size:14px;font-weight:900;letter-spacing:1px;text-transform:uppercase;}
+.ri-levels{font-size:10px;color:var(--sub);margin-top:2px;}
+.rank-status{text-align:right;flex-shrink:0;}
+.rs-val{font-size:10px;font-weight:700;letter-spacing:1px;}
+
+/* SETTINGS */
+.settings-section{margin:0 12px 12px;}
+.ss-title{font-size:10px;letter-spacing:3px;color:var(--blue);padding:14px 0 8px;text-transform:uppercase;}
+.ss-title.red{color:var(--red);}
+.ss-title.gold{color:var(--gold);}
+.ss-card{background:var(--card);border:1px solid var(--border);}
+.ss-card.red-b{border-color:rgba(255,34,68,0.4);}
+.ss-card.gold-b{border-color:rgba(255,215,0,0.35);}
+.ss-item{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid rgba(30,120,255,0.06);}
+.ss-item:last-child{border-bottom:none;}
+.ss-item-label{flex:1;font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;}
+.ss-edit{padding:4px 10px;background:rgba(30,120,255,0.1);border:1px solid var(--border);
+  color:var(--blue);font-size:9px;letter-spacing:1px;cursor:pointer;flex-shrink:0;}
+.ss-del{width:26px;height:26px;border-radius:50%;background:rgba(255,34,68,0.1);
+  border:1px solid rgba(255,34,68,0.3);color:var(--red);font-size:11px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.ss-xp{font-size:11px;color:var(--sub);flex-shrink:0;}
+.ss-toggle{width:38px;height:20px;border-radius:10px;background:var(--dim);position:relative;cursor:pointer;transition:background 0.2s;flex-shrink:0;}
+.ss-toggle.on{background:var(--red);}
+.ss-toggle::after{content:'';position:absolute;width:16px;height:16px;background:#fff;border-radius:50%;top:2px;left:2px;transition:left 0.2s;}
+.ss-toggle.on::after{left:20px;}
+.ss-stepper{display:flex;align-items:center;gap:10px;}
+.step-btn{width:30px;height:30px;background:rgba(30,120,255,0.1);border:1px solid var(--border);
+  color:var(--blue);font-size:16px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.step-val{font-size:16px;font-weight:900;color:var(--gold);min-width:30px;text-align:center;}
+
+/* MODAL */
+#modal{position:fixed;inset:0;background:rgba(0,0,10,0.85);z-index:700;display:none;
+  align-items:flex-end;justify-content:center;}
+#modal.show{display:flex;}
+.modal-box{background:var(--card);border:1px solid var(--border);border-bottom:none;
+  width:100%;max-width:430px;padding:20px 16px calc(env(safe-area-inset-bottom,0px)+20px);
+  box-shadow:0 -4px 30px rgba(30,120,255,0.2);}
+.modal-title{font-size:14px;font-weight:900;letter-spacing:2px;text-transform:uppercase;margin-bottom:14px;color:var(--blue);}
+.modal-input{width:100%;background:rgba(30,120,255,0.05);border:1px solid var(--border);
+  color:#fff;padding:10px 12px;font-size:14px;outline:none;margin-bottom:8px;letter-spacing:1px;}
+.modal-input::placeholder{color:var(--dim);}
+.modal-select{width:100%;background:var(--card2);border:1px solid var(--border);
+  color:#fff;padding:10px 12px;font-size:13px;outline:none;margin-bottom:8px;}
+.modal-row{display:flex;gap:8px;}
+.modal-btn{flex:1;padding:11px;font-size:12px;letter-spacing:2px;text-transform:uppercase;
+  font-weight:700;cursor:pointer;border:1px solid;}
+.modal-btn.primary{background:rgba(30,120,255,0.15);border-color:var(--blue);color:var(--blue);}
+.modal-btn.secondary{background:transparent;border-color:var(--dim);color:var(--dim);}
+
+/* CAT DETAIL */
+#cat-detail{position:fixed;inset:0;background:var(--bg);z-index:350;display:none;flex-direction:column;}
+#cat-detail.show{display:flex;}
+.cd-header{display:flex;align-items:center;gap:12px;padding:env(safe-area-inset-top,14px) 14px 14px;
+  border-bottom:1px solid var(--border);background:rgba(7,10,26,0.98);}
+.cd-back{width:36px;height:36px;border:1px solid var(--border);display:flex;align-items:center;
+  justify-content:center;cursor:pointer;color:var(--blue);font-size:16px;background:transparent;}
+.cd-title{font-size:16px;font-weight:900;letter-spacing:2px;text-transform:uppercase;}
+.cd-icon{font-size:20px;margin-left:auto;}
+.cd-body{flex:1;overflow-y:auto;padding-top:12px;}
+.cd-body::-webkit-scrollbar{display:none;}
+
+/* MUSIC */
+#amb-btn{position:fixed;bottom:86px;left:10px;z-index:300;
+  width:42px;height:42px;background:rgba(7,10,26,0.97);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;
+  box-shadow:0 0 10px rgba(30,120,255,0.2);}
+#music{position:fixed;bottom:86px;right:10px;z-index:300;
+  background:rgba(7,10,26,0.97);border:1px solid var(--border);padding:10px;width:170px;
+  box-shadow:0 0 15px rgba(30,120,255,0.15);display:none;}
+.mu-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.mu-title{font-size:9px;letter-spacing:2px;color:var(--blue);}
+.mu-close{color:var(--dim);cursor:pointer;font-size:16px;}
+.mu-tracks{display:flex;flex-direction:column;gap:4px;margin-bottom:8px;}
+.mu-track{padding:5px 8px;font-size:9px;letter-spacing:1px;background:transparent;
+  border:1px solid rgba(30,120,255,0.15);color:var(--dim);cursor:pointer;text-align:left;}
+.mu-track.on{border-color:var(--blue);color:var(--blue);background:rgba(30,120,255,0.08);}
+.mu-ctrl{display:flex;align-items:center;gap:8px;}
+.mu-play{width:28px;height:28px;background:rgba(30,120,255,0.1);border:1px solid var(--border);
+  color:var(--blue);font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.mu-play.on{background:rgba(30,120,255,0.2);box-shadow:0 0 8px rgba(30,120,255,0.4);}
+.mu-vol{-webkit-appearance:none;width:80px;height:2px;background:var(--dim);outline:none;cursor:pointer;}
+.mu-vol::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;background:var(--blue);border-radius:50%;}
+
+.divider{height:1px;background:rgba(30,120,255,0.1);margin:6px 12px;}
+.page-pad{padding-bottom:20px;}
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="ld-frame"><div class="ld-diamond"></div><div class="ld-inner">S</div></div>
+  <div class="ld-title">THE SYSTEM</div>
+  <div class="ld-sub">HUNTER ASSOCIATION</div>
+  <div class="ld-bar-wrap"><div class="ld-bar-fill"></div></div>
+</div>
+
+<div id="sysnotif">
+  <div class="sn-bracket" id="sn-bracket">[ SYSTÈME ]</div>
+  <div class="sn-msg" id="sn-msg"></div>
+  <div class="sn-xp" id="sn-xp"></div>
+</div>
+
+<div id="lvlup">
+  <div class="lvu-diamond"><div class="lvu-level" id="lvu-lv">1</div></div>
+  <div class="lvu-title" id="lvu-title">NIVEAU SUPÉRIEUR</div>
+  <div class="lvu-rank" id="lvu-rank">RANG E</div>
+  <div class="lvu-sub" id="lvu-sub">[ RANG AMÉLIORÉ ]</div>
+  <button class="lvu-btn" onclick="closeLvl()">CONTINUER</button>
+</div>
+
+<div id="penalty-ov">
+  <div class="pov-warn">⚠️</div>
+  <div class="pov-title" id="pov-title">PÉNALITÉ</div>
+  <div class="pov-msg" id="pov-msg"></div>
+  <div class="pov-xp" id="pov-xp"></div>
+  <button class="pov-btn" onclick="closePenaltyOv()">J'ACCEPTE MON DESTIN</button>
+</div>
+
+<div id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal-box">
+    <div class="modal-title" id="modal-title">AJOUTER UNE QUÊTE</div>
+    <input class="modal-input" id="modal-input1" placeholder="NOM DE LA QUÊTE" maxlength="50">
+    <input class="modal-input" id="modal-input2" placeholder="XP (ex: 30)" type="number" min="1" max="999">
+    <select class="modal-select" id="modal-select" style="display:none">
+      <option value="force">💪 FORCE</option>
+      <option value="intel">🧠 INTELLIGENCE</option>
+      <option value="sagesse">🦉 SAGESSE</option>
+    </select>
+    <div class="modal-row">
+      <button class="modal-btn secondary" onclick="closeModal()">ANNULER</button>
+      <button class="modal-btn primary" onclick="confirmModal()">CONFIRMER</button>
+    </div>
+  </div>
+</div>
+
+<div id="cat-detail">
+  <div class="cd-header">
+    <button class="cd-back" onclick="closeCatDetail()">←</button>
+    <div class="cd-title" id="cd-title"></div>
+    <div class="cd-icon" id="cd-icon"></div>
+  </div>
+  <div class="cd-body" id="cd-body"></div>
+</div>
+
+<button id="amb-btn" onclick="toggleMusicPanel()">🎵</button>
+<div id="music">
+  <div class="mu-header">
+    <div class="mu-title">⚡ AMBIANCE</div>
+    <span class="mu-close" onclick="toggleMusicPanel()">✕</span>
+  </div>
+  <div class="mu-tracks">
+    <button class="mu-track" data-t="dungeon" onclick="selTrack('dungeon',this)">☯ DONJON SOMBRE</button>
+    <button class="mu-track" data-t="awakening" onclick="selTrack('awakening',this)">⚡ ÉVEIL DU HUNTER</button>
+    <button class="mu-track" data-t="monarch" onclick="selTrack('monarch',this)">👑 MONARQUE</button>
+  </div>
+  <div class="mu-ctrl">
+    <button class="mu-play" id="mu-play-btn" onclick="togglePlay()">▶</button>
+    <input type="range" class="mu-vol" min="0" max="1" step="0.05" value="0.6" oninput="setVol(this.value)">
+    <span style="font-size:9px;color:var(--dim)">VOL</span>
+  </div>
+</div>
+
+<div id="app">
+  <div id="topbar">
+    <div class="tb-inner">
+      <div class="tb-niv">NIV : <span id="tb-niv">1</span></div>
+      <div class="tb-xpbar"><div class="tb-xpfill" id="tb-xp" style="width:0%"></div></div>
+      <div class="tb-name" id="tb-name">HUNTER</div>
+      <div class="tb-flame">🔮</div>
+    </div>
+    <div id="goal-bar">
+      <div class="gb-label">OBJECTIF JOUR</div>
+      <div class="gb-track"><div class="gb-fill" id="gb-fill" style="width:0%"></div></div>
+      <div class="gb-count" id="gb-count">0/5</div>
+    </div>
+  </div>
+
+  <div id="content">
+
+    <!-- DAILY -->
+    <div class="page active" id="page-daily">
+      <div class="page-hdr">
+        <div class="ph-top">
+          <div><div class="ph-title">QUÊTES<br>QUOTIDIENNES</div>
+            <div class="ph-sub">COMPLÈTE TON OBJECTIF AVANT MINUIT</div></div>
+          <div class="ph-badge">
+            <div class="ph-badge-val" id="streak-val">0</div>
+            <div class="ph-badge-lbl">STREAK</div>
+          </div>
+        </div>
+      </div>
+      <div id="penalty-active-zone"></div>
+      <div id="daily-cards"></div>
+      <div class="divider"></div>
+      <div id="bonus-zone"></div>
+      <div class="divider"></div>
+      <div style="padding:10px 12px 0">
+        <div style="font-size:10px;letter-spacing:3px;color:var(--blue);margin-bottom:8px;">🌺 QUÊTES PERSONNELLES</div>
+      </div>
+      <div id="personal-card"></div>
+      <div class="page-pad"></div>
+    </div>
+
+    <!-- QUESTS CATEGORIES -->
+    <div class="page" id="page-quests">
+      <div class="page-hdr">
+        <div class="ph-top">
+          <div><div class="ph-title">QUÊTES</div>
+            <div class="ph-sub">COMPLÉTEZ DES QUÊTES POUR PROGRESSER</div></div>
+          <div class="ph-badge">
+            <div class="ph-badge-val" style="font-size:14px;">🏆</div>
+            <div class="ph-badge-lbl">LEADER</div>
+          </div>
+        </div>
+      </div>
+      <div id="cat-cards"></div>
+      <div class="page-pad"></div>
+    </div>
+
+    <!-- STATUS -->
+    <div class="page" id="page-status">
+      <div class="page-hdr">
+        <div class="ph-top">
+          <div><div class="ph-title">STATUT</div>
+            <div class="ph-sub">VOS STATISTIQUES ET RANG</div></div>
+          <div id="rank-badge-ph" style="width:60px;height:60px;position:relative;display:flex;align-items:center;justify-content:center;flex-shrink:0;"></div>
+        </div>
+      </div>
+      <div class="stat-profile">
+        <div class="sp-top">
+          <div class="sp-avatar">👤</div>
+          <div class="sp-info">
+            <div class="sp-row">NOM : <span id="sp-name" onclick="editName()" style="cursor:pointer"></span></div>
+            <div class="sp-row">CLASSE : <span id="sp-class"></span></div>
+            <div class="sp-row">TITRE : <span id="sp-title"></span></div>
+          </div>
+          <div class="sp-level">
+            <div class="sp-lv-num" id="sp-lv">1</div>
+            <div class="sp-lv-lbl">NIVEAU</div>
+          </div>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="sg-title">⚔ ATTRIBUTS</div>
+        <div class="sg-rows">
+          <div class="stat-row"><div class="stat-icon">💪</div><div class="stat-label">FOR</div><div class="stat-val" id="at-for">10</div></div>
+          <div class="stat-row"><div class="stat-icon">❤️</div><div class="stat-label">VIT</div><div class="stat-val" id="at-vit">10</div></div>
+          <div class="stat-row"><div class="stat-icon">🏃</div><div class="stat-label">AGI</div><div class="stat-val" id="at-agi">10</div></div>
+          <div class="stat-row"><div class="stat-icon">🧠</div><div class="stat-label">INT</div><div class="stat-val" id="at-int">10</div></div>
+          <div class="stat-row"><div class="stat-icon">👁️</div><div class="stat-label">PER</div><div class="stat-val" id="at-per">10</div></div>
+          <div class="stat-row" style="justify-content:center">
+            <div class="points-diamond" onclick="openAddPoints()" id="add-pts-btn" style="display:none"><span>+</span></div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid rgba(30,120,255,0.1);">
+          <div style="font-size:11px;color:var(--sub);letter-spacing:1px;">POINTS D'APTITUDE</div>
+          <div style="font-size:14px;font-weight:800;color:var(--blue)" id="apt-pts">0</div>
+        </div>
+      </div>
+      <div id="rank-list"></div>
+      <div class="page-pad"></div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="page" id="page-settings">
+      <div class="page-hdr"><div class="ph-title">PARAMÈTRES</div></div>
+
+      <div class="settings-section">
+        <div class="ss-title gold">🎯 OBJECTIF JOURNALIER</div>
+        <div class="ss-card gold-b">
+          <div class="ss-item">
+            <div class="ss-item-label">QUÊTES PRINCIPALES / JOUR</div>
+            <div class="ss-stepper">
+              <button class="step-btn" onclick="changeGoal(-1)">−</button>
+              <div class="step-val" id="goal-val">5</div>
+              <button class="step-btn" onclick="changeGoal(1)">+</button>
+            </div>
+          </div>
+          <div class="ss-item">
+            <div class="ss-item-label" style="font-size:10px;color:var(--sub)">SI OBJECTIF NON ATTEINT AVANT MINUIT → QUÊTES DE PÉNALITÉ ACTIVÉES</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="ss-title">⚔ QUÊTES PRINCIPALES</div>
+        <div class="ss-card" id="settings-main-quests"></div>
+        <button class="ss-edit" style="width:100%;padding:10px;margin-top:6px;" onclick="openAddMain()">+ AJOUTER UNE QUÊTE PRINCIPALE</button>
+      </div>
+
+      <div class="settings-section">
+        <div class="ss-title">📋 QUÊTES SECONDAIRES</div>
+        <div class="ss-card" id="settings-sec-quests"></div>
+        <button class="ss-edit" style="width:100%;padding:10px;margin-top:6px;" onclick="openAddSec()">+ AJOUTER UNE QUÊTE SECONDAIRE</button>
+      </div>
+
+      <div class="settings-section">
+        <div class="ss-title red">⚠ QUÊTES DE PÉNALITÉ</div>
+        <div style="font-size:9px;color:var(--sub);margin-bottom:8px;letter-spacing:1px;">ACTIVE LES QUÊTES QUI SE DÉCLENCHENT EN CAS D'ÉCHEC (TOGGLE)</div>
+        <div class="ss-card red-b" id="settings-pen-quests"></div>
+        <button class="ss-edit" style="width:100%;padding:10px;margin-top:6px;border-color:rgba(255,34,68,0.4);color:var(--red)" onclick="openAddPen()">+ AJOUTER UNE QUÊTE DE PÉNALITÉ</button>
+      </div>
+
+      <div class="settings-section">
+        <div class="ss-title gold">🏆 QUÊTES BONUS</div>
+        <div class="ss-card gold-b" id="settings-bonus-quests"></div>
+        <button class="ss-edit" style="width:100%;padding:10px;margin-top:6px;border-color:rgba(255,215,0,0.4);color:var(--gold)" onclick="openAddBonus()">+ AJOUTER UNE QUÊTE BONUS</button>
+      </div>
+
+      <div class="settings-section">
+        <div class="ss-title">PROFIL</div>
+        <div class="ss-card">
+          <div class="ss-item">
+            <div class="ss-item-label">NOM DU HUNTER</div>
+            <button class="ss-edit" onclick="editName()">MODIFIER</button>
+          </div>
+          <div class="ss-item">
+            <div class="ss-item-label">RÉINITIALISER PROGRESSION</div>
+            <button class="ss-edit" style="border-color:var(--red);color:var(--red)" onclick="confirmReset()">RESET</button>
+          </div>
+        </div>
+      </div>
+      <div class="page-pad"></div>
+    </div>
+
+  </div>
+
+  <div id="nav">
+    <button class="nav-btn active" onclick="goPage('daily',this)">
+      <div class="nav-diamond"><div class="nav-icon">⚔️</div></div>
+      <div class="nav-label">JOURNÉE</div>
+    </button>
+    <button class="nav-btn" onclick="goPage('quests',this)">
+      <div class="nav-diamond"><div class="nav-icon">📋</div></div>
+      <div class="nav-label">QUÊTES</div>
+    </button>
+    <button class="nav-btn" onclick="goPage('status',this)">
+      <div class="nav-diamond"><div class="nav-icon">🛡️</div></div>
+      <div class="nav-label">STATUT</div>
+    </button>
+    <button class="nav-btn" onclick="goPage('settings',this)">
+      <div class="nav-diamond"><div class="nav-icon">⚙️</div></div>
+      <div class="nav-label">OPTIONS</div>
+    </button>
+  </div>
+</div>
+
+<script>
+// ── RANKS (new system) ───────────────────────────────────────────────────────
+const RANKS=[
+  {n:"0",minL:1,c:"#6B7280",g:"#4B5563"},
+  {n:"E",minL:5,c:"#9CA3AF",g:"#6B7280"},
+  {n:"C",minL:20,c:"#34D399",g:"#10B981"},
+  {n:"B",minL:40,c:"#A78BFA",g:"#8B5CF6"},
+  {n:"A",minL:60,c:"#FBBF24",g:"#D97706"},
+  {n:"S",minL:100,c:"#F87171",g:"#EF4444"},
+  {n:"SS",minL:130,c:"#FF44AA",g:"#EC4899"},
+  {n:"SSS+",minL:200,c:"#FFD700",g:"#FFA500"},
+];
+const TITLES=["NOUVEAU HUNTER","SLAYER DÉBUTANT","CHASSEUR DU DONJON","ÉLITE DE L'OMBRE","SEIGNEUR DES OMBRES","MONARQUE DES OMBRES","SOUVERAIN SUPRÊME","DIEU DE LA CHASSE"];
+const CLASSES=["VAGABOND","GUERRIER","MAGE","ASSASSIN","PALADIN","MONARQUE","SOUVERAIN","LÉGENDE"];
+
+// ── DEFAULT QUESTS ───────────────────────────────────────────────────────────
+const DEFAULT_MAIN=[
+  {id:"m1",title:"SHORT YOUTUBE",xp:30,cat:"intel"},
+  {id:"m2",title:"VIDÉO YOUTUBE",xp:50,cat:"intel"},
+  {id:"m3",title:"LIRE",xp:25,cat:"intel"},
+  {id:"m4",title:"LIRE TOUTE LA SOIRÉE",xp:60,cat:"intel"},
+  {id:"m5",title:"LANGUE CULTURE GÉNÉRALE",xp:35,cat:"intel"},
+  {id:"m6",title:"INFORMATIQUE",xp:40,cat:"intel"},
+  {id:"m7",title:"CORDE À SAUTER",xp:30,cat:"force"},
+  {id:"m8",title:"FITNESS",xp:40,cat:"force"},
+  {id:"m9",title:"GAINAGE",xp:30,cat:"force"},
+  {id:"m10",title:"ABDOS",xp:30,cat:"force"},
+  {id:"m11",title:"POMPE",xp:30,cat:"force"},
+  {id:"m12",title:"GAINAGE POMPE",xp:35,cat:"force"},
+  {id:"m13",title:"FOOT",xp:50,cat:"force"},
+  {id:"m14",title:"MANGER ÉQUILIBRÉ",xp:25,cat:"sagesse"},
+  {id:"m15",title:"PAS MANGER LE SOIR",xp:30,cat:"sagesse"},
+  {id:"m16",title:"DORMIR AU MOINS 7H",xp:30,cat:"sagesse"},
+];
+const DEFAULT_SEC=[
+  {id:"s1",title:"MÉDITER 10 MIN",xp:20,cat:"sagesse"},
+  {id:"s2",title:"ANALYSER UN MATCH",xp:20,cat:"force"},
+  {id:"s3",title:"STRETCHING",xp:15,cat:"force"},
+];
+const DEFAULT_PEN=[
+  {id:"pn1",title:"1000 POMPES",xp:100,active:true},
+  {id:"pn2",title:"1000 ABDOS",xp:100,active:false},
+  {id:"pn3",title:"LIRE PENDANT 2 HEURES",xp:80,active:false},
+  {id:"pn4",title:"GAINAGE TROIS CÔTÉS 20 FOIS",xp:80,active:false},
+  {id:"pn5",title:"1H DE CORDE À SAUTER",xp:90,active:false},
+  {id:"pn6",title:"MANGER QUE DES LÉGUMES",xp:70,active:false},
+];
+const DEFAULT_BONUS=[
+  {id:"b1",title:"AIDER QUELQU'UN",xp:40},
+  {id:"b2",title:"SORTIR DE SA ZONE DE CONFORT",xp:50},
+];
+const CATS=[
+  {key:"force",label:"FORCE",icon:"💪",attr:"for"},
+  {key:"intel",label:"INTELLIGENCE",icon:"🧠",attr:"int"},
+  {key:"sagesse",label:"SAGESSE",icon:"🦉",attr:"vit"},
+  {key:"personal",label:"PERSONNELLES",icon:"🌺",attr:null},
+];
+
+// ── STATE ────────────────────────────────────────────────────────────────────
+let P={name:"HUNTER",totalXp:0,attrs:{for:10,vit:10,agi:10,int:10,per:10},
+  aptPoints:0,streak:0,lastActive:today(),dailyGoal:5,penaltyDay:null};
+let mainQuests=[],secQuests=[],penQuests=[],bonusQuests=[],personalQuests=[];
+let completedToday={};
+let penaltyActive=false;
+let modalMode=null,modalData=null;
+let ambiNodes=[],currentTrack=null,isPlaying=false,masterVol=0.6,sfxReady=false;
+
+function today(){return new Date().toDateString();}
+function save(){
+  try{
+    localStorage.setItem("sl3_p",JSON.stringify(P));
+    localStorage.setItem("sl3_mq",JSON.stringify(mainQuests));
+    localStorage.setItem("sl3_sq",JSON.stringify(secQuests));
+    localStorage.setItem("sl3_pen",JSON.stringify(penQuests));
+    localStorage.setItem("sl3_bon",JSON.stringify(bonusQuests));
+    localStorage.setItem("sl3_pq",JSON.stringify(personalQuests));
+    localStorage.setItem("sl3_ct",JSON.stringify({day:today(),done:completedToday,penActive:penaltyActive}));
+  }catch(e){}
+}
+function load(){
+  try{
+    const p=localStorage.getItem("sl3_p");if(p)P={...P,...JSON.parse(p)};
+    mainQuests=JSON.parse(localStorage.getItem("sl3_mq")||"null")||JSON.parse(JSON.stringify(DEFAULT_MAIN));
+    secQuests=JSON.parse(localStorage.getItem("sl3_sq")||"null")||JSON.parse(JSON.stringify(DEFAULT_SEC));
+    penQuests=JSON.parse(localStorage.getItem("sl3_pen")||"null")||JSON.parse(JSON.stringify(DEFAULT_PEN));
+    bonusQuests=JSON.parse(localStorage.getItem("sl3_bon")||"null")||JSON.parse(JSON.stringify(DEFAULT_BONUS));
+    personalQuests=JSON.parse(localStorage.getItem("sl3_pq")||"[]");
+    const ct=localStorage.getItem("sl3_ct");
+    if(ct){
+      const d=JSON.parse(ct);
+      if(d.day===today()){completedToday=d.done||{};penaltyActive=d.penActive||false;}
+      else{
+        // NEW DAY - check if yesterday's goal was met
+        const doneMainYesterday=Object.keys(d.done||{}).filter(id=>id.startsWith("m")).length;
+        if(doneMainYesterday<P.dailyGoal && P.penaltyDay!==today()){
+          penaltyActive=true;
+          P.penaltyDay=today();
+        } else penaltyActive=false;
+        completedToday={};
+        // Streak
+        const y=new Date();y.setDate(y.getDate()-1);
+        if(P.lastActive===y.toDateString()&&doneMainYesterday>=P.dailyGoal)P.streak=(P.streak||0)+1;
+        else if(doneMainYesterday<P.dailyGoal)P.streak=0;
+        P.lastActive=today();
+        save();
+      }
+    }
+  }catch(e){}
+}
+
+// ── LEVEL ────────────────────────────────────────────────────────────────────
+function levelFromXp(xp){let l=1,used=0;while(true){const n=l*100;if(used+n>xp)break;used+=n;l++;}
+  const prev=[...Array(l-1)].reduce((a,_,i)=>a+(i+1)*100,0);return{level:l,xpIn:xp-prev,xpNeed:l*100};}
+function getRank(l){let r=RANKS[0];for(const rk of RANKS){if(l>=rk.minL)r=rk;}return r;}
+function getTitle(l){const i=Math.min(RANKS.findIndex(r=>r.n===getRank(l).n),TITLES.length-1);return TITLES[i];}
+function getClass(l){const i=Math.min(RANKS.findIndex(r=>r.n===getRank(l).n),CLASSES.length-1);return CLASSES[i];}
+
+// ── VIBRATION ─────────────────────────────────────────────────────────────────
+function vibrate(pattern){try{if(navigator.vibrate)navigator.vibrate(pattern);}catch(e){}}
+
+// ── SOUNDS ───────────────────────────────────────────────────────────────────
+async function initSfx(){if(sfxReady)return;try{await Tone.start();sfxReady=true;}catch(e){}}
+async function playSfx(type){
+  await initSfx();if(!sfxReady)return;
+  try{
+    if(type==="ping"){
+      const env=new Tone.AmplitudeEnvelope({attack:0.001,decay:0.4,sustain:0,release:0.3}).toDestination();
+      const o1=new Tone.Oscillator({type:"sine",frequency:1400}).connect(env);
+      const o2=new Tone.Oscillator({type:"sine",frequency:2100}).connect(env);
+      o1.start();o2.start();env.triggerAttack();env.triggerRelease("+0.15");
+      setTimeout(()=>{o1.stop();o2.stop();try{o1.dispose();o2.dispose();env.dispose();}catch(e){}},1500);
+    }
+    if(type==="complete"){
+      const rev=new Tone.Reverb({decay:2,wet:0.35}).toDestination();
+      const s=new Tone.Synth({oscillator:{type:"sine"},envelope:{attack:0.001,decay:0.25,sustain:0.05,release:0.8}}).connect(rev);
+      s.volume.value=-6;
+      [[0,"G5"],[120,"A5"],[240,"C6"]].forEach(([t,n])=>setTimeout(()=>s.triggerAttackRelease(n,"8n"),t));
+      setTimeout(()=>{try{s.dispose();rev.dispose();}catch(e){}},2500);
+    }
+    if(type==="levelup"||type==="rankup"){
+      const rev=new Tone.Reverb({decay:5,wet:0.6}).toDestination();
+      const cho=new Tone.Chorus(3,1.5,0.6).connect(rev);
+      const sw=new Tone.Synth({oscillator:{type:"sawtooth"},envelope:{attack:0.8,decay:0.3,sustain:0.7,release:2}}).connect(cho);
+      sw.volume.value=-8;sw.triggerAttackRelease("C2","2n");
+      const bell=new Tone.Synth({oscillator:{type:"sine"},envelope:{attack:0.001,decay:0.6,sustain:0.1,release:1.5}}).connect(rev);
+      bell.volume.value=-4;
+      const seq=type==="rankup"?[[300,"E6"],[450,"G6"],[600,"C7"],[800,"E7"],[1100,"G7"]]:[[300,"C6"],[500,"E6"],[700,"G6"],[1000,"C7"]];
+      seq.forEach(([t,n])=>setTimeout(()=>bell.triggerAttackRelease(n,"8n"),t));
+      try{
+        const met=new Tone.MetalSynth({frequency:150,envelope:{attack:0.001,decay:0.4,release:0.5},
+          harmonicity:5.1,modulationIndex:32,resonance:3000,octaves:1.5}).connect(rev);
+        met.volume.value=-6;met.triggerAttackRelease("32n","+0.05");
+        setTimeout(()=>met.dispose(),3000);
+      }catch(e){}
+      setTimeout(()=>{try{sw.dispose();bell.dispose();cho.dispose();rev.dispose();}catch(e){}},5500);
+    }
+    if(type==="penalty"||type==="danger"){
+      const dist=new Tone.Distortion(0.4).toDestination();
+      const rev=new Tone.Reverb({decay:4,wet:0.5}).connect(dist);
+      const s=new Tone.Synth({oscillator:{type:"sawtooth"},envelope:{attack:0.02,decay:1.2,sustain:0.3,release:2}}).connect(rev);
+      s.volume.value=-8;
+      s.triggerAttackRelease("D2","2n");
+      setTimeout(()=>s.triggerAttackRelease("Db2","2n"),400);
+      setTimeout(()=>s.triggerAttackRelease("C2","1n"),800);
+      // Alarm beeps
+      const beep=new Tone.Synth({oscillator:{type:"square"},envelope:{attack:0.001,decay:0.1,sustain:0.3,release:0.1}}).toDestination();
+      beep.volume.value=-14;
+      [[0],[250],[500]].forEach(([t])=>setTimeout(()=>beep.triggerAttackRelease("A4","16n"),t));
+      setTimeout(()=>{try{s.dispose();dist.dispose();rev.dispose();beep.dispose();}catch(e){}},5000);
+    }
+    if(type==="victory"){
+      const rev=new Tone.Reverb({decay:3,wet:0.4}).toDestination();
+      const s=new Tone.PolySynth(Tone.Synth,{oscillator:{type:"triangle"},envelope:{attack:0.005,decay:0.3,sustain:0.2,release:1}}).connect(rev);
+      s.volume.value=-6;
+      s.triggerAttackRelease(["C5","E5","G5"],"8n");
+      setTimeout(()=>s.triggerAttackRelease(["D5","F5","A5"],"8n"),180);
+      setTimeout(()=>s.triggerAttackRelease(["E5","G5","C6"],"4n"),360);
+      setTimeout(()=>{try{s.dispose();rev.dispose();}catch(e){}},3000);
+    }
+    if(type==="click"){
+      const s=new Tone.Synth({oscillator:{type:"sine"},envelope:{attack:0.001,decay:0.06,sustain:0,release:0.05}}).toDestination();
+      s.volume.value=-18;s.triggerAttackRelease("C6","32n");
+      setTimeout(()=>{try{s.dispose();}catch(e){}},500);
+    }
+    if(type==="open"){
+      const s=new Tone.Synth({oscillator:{type:"triangle"},envelope:{attack:0.001,decay:0.15,sustain:0,release:0.2}}).toDestination();
+      s.volume.value=-14;s.triggerAttackRelease("E5","16n");
+      setTimeout(()=>{try{s.dispose();}catch(e){}},800);
+    }
+  }catch(e){}
+}
+
+// AMBIANCE (same 3 tracks)
+function stopAmbiance(){try{Tone.Transport.stop();Tone.Transport.cancel();}catch(e){}
+  ambiNodes.forEach(n=>{try{if(n.stop)n.stop();if(n.dispose)n.dispose();}catch(e){}});ambiNodes=[];}
+async function startAmbiance(t){
+  await initSfx();if(!sfxReady)return;stopAmbiance();
+  try{
+    if(t==="dungeon"){
+      const rev=new Tone.Reverb({decay:12,wet:0.8}).toDestination();
+      const pad=new Tone.PolySynth(Tone.Synth,{oscillator:{type:"sine"},envelope:{attack:4,decay:2,sustain:0.8,release:5}});
+      pad.connect(rev);pad.volume.value=Tone.gainToDb(0.12*masterVol);
+      const l1=new Tone.Loop(tt=>{pad.triggerAttackRelease(["C2","Eb2","Gb2"],"2n",tt);},"4m");l1.start(0);
+      const osc=new Tone.Oscillator({type:"sine",frequency:"C1"});
+      const og=new Tone.Gain(0.06*masterVol).toDestination();
+      const of=new Tone.Filter(100,"lowpass").connect(og);osc.connect(of);osc.start();
+      Tone.Transport.bpm.value=55;ambiNodes=[pad,l1,rev,og,of,osc];
+    }else if(t==="awakening"){
+      const rev=new Tone.Reverb({decay:3,wet:0.4}).toDestination();
+      const dly=new Tone.PingPongDelay({delayTime:"8n",feedback:0.35,wet:0.4}).connect(rev);
+      const arp=new Tone.Synth({oscillator:{type:"triangle"},envelope:{attack:0.02,decay:0.12,sustain:0.4,release:0.7}});
+      arp.connect(dly);arp.volume.value=Tone.gainToDb(0.16*masterVol);
+      const notes=["C4","Eb4","G4","Bb4","C5","Bb4","G4","Eb4"];let ni=0;
+      const al=new Tone.Loop(tt=>{arp.triggerAttackRelease(notes[ni%notes.length],"8n",tt);ni++;},"8n");al.start(0);
+      const pR=new Tone.Reverb({decay:7,wet:0.7}).toDestination();
+      const pad=new Tone.PolySynth(Tone.Synth,{oscillator:{type:"sine"},envelope:{attack:3,decay:1,sustain:0.8,release:4}});
+      pad.connect(pR);pad.volume.value=Tone.gainToDb(0.07*masterVol);
+      const pl=new Tone.Loop(tt=>{pad.triggerAttackRelease(["C3","G3"],"2m",tt);},"2m");pl.start(0);
+      Tone.Transport.bpm.value=120;ambiNodes=[arp,dly,rev,al,pad,pR,pl];
+    }else{
+      const bR=new Tone.Reverb({decay:4,wet:0.3}).toDestination();
+      const bF=new Tone.Filter(500,"lowpass").connect(bR);
+      const bass=new Tone.Synth({oscillator:{type:"square"},envelope:{attack:0.05,decay:0.6,sustain:0.4,release:1}});
+      bass.connect(bF);bass.volume.value=Tone.gainToDb(0.2*masterVol);
+      const bs=new Tone.Sequence((tt,n)=>{if(n)bass.triggerAttackRelease(n,"8n",tt);},["C2",null,"C2",null,"G1",null,"Ab1",null],"8n");bs.start(0);
+      const lR=new Tone.Reverb({decay:5,wet:0.5}).toDestination();
+      const lD=new Tone.FeedbackDelay({delayTime:"4n",feedback:0.3,wet:0.3}).connect(lR);
+      const lF=new Tone.Filter(3000,"lowpass").connect(lD);
+      const lead=new Tone.Synth({oscillator:{type:"sawtooth"},envelope:{attack:0.1,decay:0.3,sustain:0.6,release:1}});
+      lead.connect(lF);lead.volume.value=Tone.gainToDb(0.1*masterVol);
+      const ll=new Tone.Loop(tt=>{const q=Tone.Time("4n").toSeconds();
+        lead.triggerAttackRelease("C5","4n",tt);lead.triggerAttackRelease("Eb5","4n",tt+q);lead.triggerAttackRelease("G5","4n",tt+q*2);},"2m");ll.start(0);
+      Tone.Transport.bpm.value=92;ambiNodes=[bass,bF,bR,bs,lead,lF,lD,lR,ll];
+    }
+    Tone.Transport.start();isPlaying=true;
+    document.getElementById("mu-play-btn").textContent="⏸";
+    document.getElementById("mu-play-btn").classList.add("on");
+  }catch(e){}
+}
+function togglePlay(){
+  if(isPlaying){stopAmbiance();isPlaying=false;document.getElementById("mu-play-btn").textContent="▶";document.getElementById("mu-play-btn").classList.remove("on");}
+  else{if(!currentTrack)currentTrack="dungeon";startAmbiance(currentTrack);}
+}
+function selTrack(t,el){playSfx("click");currentTrack=t;
+  document.querySelectorAll(".mu-track").forEach(b=>b.classList.remove("on"));el.classList.add("on");
+  if(isPlaying)startAmbiance(t);}
+function setVol(v){masterVol=parseFloat(v);}
+function toggleMusicPanel(){const m=document.getElementById("music");m.style.display=m.style.display==="none"?"block":"none";playSfx("click");}
+
+// ── NAV ──────────────────────────────────────────────────────────────────────
+function goPage(id,btn){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));
+  document.getElementById("page-"+id).classList.add("active");
+  if(btn)btn.classList.add("active");
+  playSfx("open");renderPage(id);
+}
+function renderPage(id){
+  if(id==="daily")renderDaily();
+  else if(id==="quests")renderCatCards();
+  else if(id==="status")renderStatus();
+  else if(id==="settings")renderSettings();
+}
+
+// ── TIMER ────────────────────────────────────────────────────────────────────
+function getMidnightMs(){const n=new Date();const m=new Date(n);m.setHours(24,0,0,0);return m-n;}
+function fmtTimer(ms){const s=Math.floor(ms/1000);const h=Math.floor(s/3600);const m=Math.floor((s%3600)/60);const sec=s%60;
+  return`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;}
+function startTimer(){
+  setInterval(()=>{
+    document.querySelectorAll(".timer-val").forEach(el=>el.textContent="TIMER: "+fmtTimer(getMidnightMs()));
+    // Midnight check
+    if(getMidnightMs()<1500) checkMidnightPenalty();
+  },1000);
+}
+function checkMidnightPenalty(){
+  const doneMain=Object.keys(completedToday).filter(id=>mainQuests.some(m=>m.id===id)).length;
+  if(doneMain<P.dailyGoal&&!penaltyActive){
+    activatePenalty();
+  }
+}
+function activatePenalty(){
+  penaltyActive=true;
+  vibrate([300,100,300,100,600]);
+  playSfx("danger");
+  const active=penQuests.filter(q=>q.active);
+  document.getElementById("pov-title").textContent="⚠ QUÊTE DE PÉNALITÉ ⚠";
+  document.getElementById("pov-msg").textContent="OBJECTIF JOURNALIER NON ATTEINT. LES QUÊTES DE PÉNALITÉ SONT MAINTENANT ACTIVES : "+active.map(q=>q.title).join(", ");
+  document.getElementById("pov-xp").textContent="";
+  document.getElementById("penalty-ov").style.display="flex";
+  save();renderDaily();
+}
+function closePenaltyOv(){document.getElementById("penalty-ov").style.display="none";}
+
+// ── NOTIFS ───────────────────────────────────────────────────────────────────
+function sysNotif(msg,xp,mode="normal",dur=2200){
+  const el=document.getElementById("sysnotif");
+  el.className="";
+  if(mode==="danger")el.classList.add("danger");
+  if(mode==="victory")el.classList.add("victory");
+  document.getElementById("sn-bracket").textContent=mode==="danger"?"[ ⚠ DANGER ]":mode==="victory"?"[ 🏆 VICTOIRE ]":"[ SYSTÈME ]";
+  document.getElementById("sn-msg").textContent=msg;
+  document.getElementById("sn-xp").textContent=xp||"";
+  el.classList.add("show");
+  setTimeout(()=>el.classList.remove("show"),dur);
+}
+
+function showLvlUp(lv,rank,isRankUp){
+  document.getElementById("lvu-lv").textContent=lv;
+  document.getElementById("lvu-title").textContent=isRankUp?"NOUVEAU RANG !":"NIVEAU SUPÉRIEUR";
+  document.getElementById("lvu-rank").textContent="RANG "+rank.n;
+  document.getElementById("lvu-rank").style.color=rank.c;
+  document.getElementById("lvu-rank").style.textShadow="0 0 15px "+rank.g;
+  document.getElementById("lvu-sub").textContent=isRankUp?"[ ⚡ ASCENSION ACCOMPLIE ⚡ ]":"[ RANG AMÉLIORÉ ]";
+  const el=document.getElementById("lvlup");
+  el.classList.toggle("rankup",!!isRankUp);
+  el.style.display="flex";
+  playSfx(isRankUp?"rankup":"levelup");
+  if(isRankUp)vibrate([100,50,100,50,300]);
+}
+function closeLvl(){document.getElementById("lvlup").style.display="none";}
+
+function showPenaltyXp(title,amt){
+  document.getElementById("pov-title").textContent="PÉNALITÉ";
+  document.getElementById("pov-msg").textContent=title;
+  document.getElementById("pov-xp").textContent="-"+amt+" XP";
+  document.getElementById("penalty-ov").style.display="flex";
+  playSfx("penalty");vibrate([200,100,400]);
+  setTimeout(()=>{document.getElementById("penalty-ov").style.display="none";},2500);
+}
+
+// ── QUEST LOGIC ──────────────────────────────────────────────────────────────
+function allQuests(){return[...mainQuests,...secQuests,...personalQuests,...penQuests,...bonusQuests];}
+function completeQuest(id){
+  const q=allQuests().find(x=>x.id===id);
+  if(!q||completedToday[id])return;
+  const prevL=levelFromXp(P.totalXp).level;
+  const prevR=getRank(prevL);
+  P.totalXp+=q.xp;completedToday[id]=true;
+  // Attributes
+  if(q.cat==="force"){P.attrs.for++;P.attrs.agi=Math.min(P.attrs.agi+(q.title==="FOOT"?1:0),999);}
+  if(q.cat==="intel")P.attrs.int++;
+  if(q.cat==="sagesse")P.attrs.vit++;
+  if(q.cat==="personal")P.attrs.per++;
+  const {level:newL}=levelFromXp(P.totalXp);
+  const newR=getRank(newL);
+  const isBonus=bonusQuests.some(b=>b.id===id);
+  const isPen=penQuests.some(pn=>pn.id===id);
+  if(newL>prevL){
+    P.aptPoints=(P.aptPoints||0)+(newL-prevL);
+    const rankChanged=newR.n!==prevR.n;
+    setTimeout(()=>showLvlUp(newL,newR,rankChanged),250);
+    if(rankChanged)setTimeout(()=>sysNotif("RANG "+newR.n+" ATTEINT !","","victory",3000),3500);
+  } else if(isBonus){
+    playSfx("victory");vibrate([80,40,80]);
+    sysNotif("QUÊTE BONUS ACCOMPLIE ! "+q.title,"+"+q.xp+" XP","victory",2500);
+  } else if(isPen){
+    playSfx("complete");
+    sysNotif("PÉNALITÉ PURGÉE : "+q.title,"+"+q.xp+" XP");
+  } else {
+    playSfx("complete");
+    sysNotif(q.title,"+"+q.xp+" XP");
+  }
+  save();renderTop();renderDaily();
+  if(document.getElementById("page-quests").classList.contains("active"))renderCatCards();
+}
+function uncompleteQuest(id){
+  const q=allQuests().find(x=>x.id===id);if(!q||!completedToday[id])return;
+  P.totalXp=Math.max(0,P.totalXp-q.xp);delete completedToday[id];
+  playSfx("click");sysNotif("ANNULÉ","-"+q.xp+" XP");
+  save();renderTop();renderDaily();
+}
+function deletePersonal(id){personalQuests=personalQuests.filter(q=>q.id!==id);delete completedToday[id];save();renderDaily();playSfx("click");}
+
+// ── RENDER TOP ────────────────────────────────────────────────────────────────
+function renderTop(){
+  const {level,xpIn,xpNeed}=levelFromXp(P.totalXp);
+  const rank=getRank(level);
+  document.getElementById("tb-niv").textContent=level;
+  document.getElementById("tb-niv").style.color=rank.c;
+  document.getElementById("tb-xp").style.width=Math.round((xpIn/xpNeed)*100)+"%";
+  document.getElementById("tb-name").textContent=P.name;
+  document.getElementById("streak-val").textContent=P.streak||0;
+  // Goal bar
+  const doneMain=Object.keys(completedToday).filter(id=>mainQuests.some(m=>m.id===id)).length;
+  const goalPct=Math.min(Math.round((doneMain/P.dailyGoal)*100),100);
+  document.getElementById("gb-fill").style.width=goalPct+"%";
+  const gc=document.getElementById("gb-count");
+  gc.textContent=doneMain+"/"+P.dailyGoal;
+  gc.classList.toggle("danger",doneMain<P.dailyGoal&&getMidnightMs()<3600000*3);
+}
+
+// ── RENDER DAILY ──────────────────────────────────────────────────────────────
+function renderDaily(){
+  renderTop();
+  // Penalty zone
+  const pz=document.getElementById("penalty-active-zone");pz.innerHTML="";
+  if(penaltyActive){
+    const active=penQuests.filter(q=>q.active);
+    const card=document.createElement("div");card.className="sl-card danger-card";
+    let h=`<div class="sl-card-header"><span class="ch-icon" style="color:var(--red)">⚠</span>
+      <span class="ch-title" style="color:var(--red)">QUÊTES DE PÉNALITÉ ACTIVES</span></div>`;
+    active.forEach(q=>{
+      const done=!!completedToday[q.id];
+      h+=`<div class="quest-item">
+        <div class="q-check pen-check${done?" done":""}" onclick="${done?"uncompleteQuest":"completeQuest"}('${q.id}')">${done?"✓":""}</div>
+        <div class="q-text${done?" done":""}" style="color:${done?"var(--dim)":"#FF9999"}">${q.title}</div>
+        <div class="q-xp" style="color:var(--red)">+${q.xp}</div>
+      </div>`;
+    });
+    card.innerHTML=h;pz.appendChild(card);
+  }
+  // Main + Sec quests
+  const dc=document.getElementById("daily-cards");dc.innerHTML="";
+  const card=document.createElement("div");card.className="sl-card";
+  let h=`<div class="sl-card-header"><span class="ch-icon">ℹ</span><span class="ch-title">QUÊTES PRINCIPALES</span></div>`;
+  mainQuests.forEach(q=>{
+    const done=!!completedToday[q.id];
+    h+=`<div class="quest-item">
+      <div class="q-check${done?" done":""}" onclick="${done?"uncompleteQuest":"completeQuest"}('${q.id}')">${done?"✓":""}</div>
+      <div class="q-text${done?" done":""}">${q.title}</div>
+      <div class="q-xp" style="color:${done?"#34D399":"var(--blue)"}">+${q.xp}</div>
+    </div>`;
+  });
+  h+=`<div class="sl-card-header" style="border-top:1px solid rgba(30,120,255,0.12)"><span class="ch-icon">📋</span><span class="ch-title">QUÊTES SECONDAIRES</span></div>`;
+  secQuests.forEach(q=>{
+    const done=!!completedToday[q.id];
+    h+=`<div class="quest-item">
+      <div class="q-check${done?" done":""}" onclick="${done?"uncompleteQuest":"completeQuest"}('${q.id}')">${done?"✓":""}</div>
+      <div class="q-text${done?" done":""}">${q.title}</div>
+      <div class="q-xp" style="color:${done?"#34D399":"var(--blue)"}">+${q.xp}</div>
+    </div>`;
+  });
+  h+=`<div class="timer-box"><div class="timer-val">TIMER: ${fmtTimer(getMidnightMs())}</div>
+    <div class="timer-warn">⚠ OBJECTIF ${P.dailyGoal} QUÊTES PRINCIPALES AVANT MINUIT — SINON PÉNALITÉ</div></div>`;
+  card.innerHTML=h;dc.appendChild(card);
+
+  // Bonus zone
+  const bz=document.getElementById("bonus-zone");bz.innerHTML="";
+  if(bonusQuests.length){
+    const bcard=document.createElement("div");bcard.className="sl-card bonus-card";
+    let bh=`<div class="sl-card-header"><span class="ch-icon" style="color:var(--gold)">🏆</span>
+      <span class="ch-title" style="color:var(--gold)">QUÊTES BONUS</span></div>`;
+    bonusQuests.forEach(q=>{
+      const done=!!completedToday[q.id];
+      bh+=`<div class="quest-item">
+        <div class="q-check bonus-check${done?" done":""}" onclick="${done?"uncompleteQuest":"completeQuest"}('${q.id}')">${done?"✓":""}</div>
+        <div class="q-text${done?" done":""}" style="color:${done?"var(--dim)":"#FFE9A0"}">${q.title}</div>
+        <div class="q-xp" style="color:var(--gold)">+${q.xp}</div>
+      </div>`;
+    });
+    bcard.innerHTML=bh;bz.appendChild(bcard);
+  }
+
+  // Personal
+  const pc=document.getElementById("personal-card");pc.innerHTML="";
+  const pcard=document.createElement("div");pcard.className="sl-card";
+  let ph=`<div class="sl-card-header"><span class="ch-icon">🌺</span><span class="ch-title">QUÊTES PERSONNELLES</span>
+    <span class="ch-add" onclick="openAddPersonal()">+</span></div>`;
+  if(!personalQuests.length){ph+=`<div class="quest-item"><div class="q-text" style="color:var(--dim)">APPUYEZ SUR + POUR AJOUTER</div></div>`;}
+  personalQuests.forEach(q=>{
+    const done=!!completedToday[q.id];
+    ph+=`<div class="quest-item">
+      <div class="q-check${done?" done":""}" onclick="${done?"uncompleteQuest":"completeQuest"}('${q.id}')">${done?"✓":""}</div>
+      <div class="q-text${done?" done":""}">${q.title}</div>
+      <div class="q-xp" style="color:${done?"#34D399":"var(--blue)"}">+${q.xp}</div>
+      <div class="q-del" onclick="deletePersonal('${q.id}')">🗑</div>
+    </div>`;
+  });
+  pcard.innerHTML=ph;pc.appendChild(pcard);
+}
+
+// ── RENDER CATEGORIES ─────────────────────────────────────────────────────────
+function renderCatCards(){
+  const cont=document.getElementById("cat-cards");cont.innerHTML="";
+  CATS.forEach(cat=>{
+    const qs=cat.key==="personal"?personalQuests:[...mainQuests,...secQuests].filter(q=>q.cat===cat.key);
+    const done=qs.filter(q=>completedToday[q.id]).length;
+    const div=document.createElement("div");div.className="cat-card";
+    div.onclick=()=>openCatDetail(cat);
+    div.innerHTML=`<div class="cat-icon-wrap">${cat.icon}</div>
+      <div class="cat-info">
+        <div class="cat-name">${cat.label}</div>
+        <div class="cat-bar"><div class="cat-bar-fill" style="width:${qs.length?Math.round((done/qs.length)*100):0}%"></div></div>
+        <div class="cat-count">${done}/${qs.length} QUÊTES</div>
+      </div><div class="cat-arr">›</div>`;
+    cont.appendChild(div);
+  });
+}
+let currentCatKey=null;
+function openCatDetail(cat){
+  currentCatKey=cat.key;
+  document.getElementById("cd-title").textContent=cat.label;
+  document.getElementById("cd-icon").textContent=cat.icon;
+  refreshCatDetail();
+  document.getElementById("cat-detail").classList.add("show");playSfx("open");
+}
+function refreshCatDetail(){
+  const cat=CATS.find(c=>c.key===currentCatKey);if(!cat)return;
+  const body=document.getElementById("cd-body");body.innerHTML="";
+  const qs=cat.key==="personal"?personalQuests:[...mainQuests,...secQuests].filter(q=>q.cat===cat.key);
+  const card=document.createElement("div");card.className="sl-card";
+  let h=`<div class="sl-card-header"><span class="ch-icon">${cat.icon}</span><span class="ch-title">${cat.label}</span>`;
+  if(cat.key==="personal")h+=`<span class="ch-add" onclick="openAddPersonal()">+</span>`;
+  else h+=`<span class="ch-add" onclick="openAddMainToCat('${cat.key}')">+</span>`;
+  h+="</div>";
+  if(!qs.length)h+=`<div class="quest-item"><div class="q-text" style="color:var(--dim)">AUCUNE QUÊTE</div></div>`;
+  qs.forEach(q=>{
+    const done=!!completedToday[q.id];
+    h+=`<div class="quest-item">
+      <div class="q-check${done?" done":""}" onclick="${done?"uncompleteQuest":"completeQuest"}('${q.id}');refreshCatDetail()">${done?"✓":""}</div>
+      <div class="q-text${done?" done":""}">${q.title}</div>
+      <div class="q-xp" style="color:${done?"#34D399":"var(--blue)"}">+${q.xp}</div>
+      ${cat.key==="personal"?`<div class="q-del" onclick="deletePersonal('${q.id}');refreshCatDetail()">🗑</div>`:""}
+    </div>`;
+  });
+  card.innerHTML=h;body.appendChild(card);
+}
+function closeCatDetail(){document.getElementById("cat-detail").classList.remove("show");playSfx("click");renderCatCards();}
+
+// ── RENDER STATUS ─────────────────────────────────────────────────────────────
+function renderStatus(){
+  const {level}=levelFromXp(P.totalXp);
+  const rank=getRank(level);
+  const rb=document.getElementById("rank-badge-ph");
+  rb.innerHTML=`<div style="position:absolute;inset:0;border:2px solid ${rank.c};transform:rotate(45deg);background:rgba(30,120,255,0.08);box-shadow:0 0 12px ${rank.g}40;"></div>
+    <div style="position:relative;font-size:${rank.n.length>2?"13px":"22px"};font-weight:900;color:${rank.c};text-shadow:0 0 10px ${rank.g};text-align:center;">${rank.n}<div style="font-size:7px;letter-spacing:2px;color:var(--blue)">RANG</div></div>`;
+  document.getElementById("sp-name").innerHTML=P.name+` <span style="font-size:10px;color:var(--blue)">✏️</span>`;
+  document.getElementById("sp-class").textContent=getClass(level);
+  document.getElementById("sp-title").textContent=getTitle(level);
+  document.getElementById("sp-lv").textContent=level;
+  document.getElementById("sp-lv").style.color=rank.c;
+  ["for","vit","agi","int","per"].forEach(a=>document.getElementById("at-"+a).textContent=P.attrs[a]);
+  document.getElementById("apt-pts").textContent=P.aptPoints||0;
+  document.getElementById("add-pts-btn").style.display=(P.aptPoints||0)>0?"flex":"none";
+  const rl=document.getElementById("rank-list");rl.innerHTML="";
+  RANKS.forEach(r=>{
+    const unlocked=level>=r.minL;const current=rank.n===r.n;
+    const div=document.createElement("div");div.className="rank-box";
+    if(current){div.style.borderColor=r.c;div.style.boxShadow="0 0 16px "+r.g+"30";}
+    div.innerHTML=`<div class="rank-diamond">
+      <div style="position:absolute;inset:0;border:2px solid ${unlocked?r.c:"var(--dim)"};transform:rotate(45deg);background:${current?"rgba(30,120,255,0.12)":"transparent"};"></div>
+      <div style="position:relative;font-size:${r.n.length>2?"11px":"18px"};font-weight:900;color:${unlocked?r.c:"var(--dim)"}">${r.n}</div>
+    </div>
+    <div class="rank-info-col">
+      <div class="ri-name" style="color:${unlocked?r.c:"var(--dim)"}">RANG ${r.n} ${current?"⚡":""}</div>
+      <div class="ri-levels">NIVEAU ${r.minL}+</div>
+    </div>
+    <div class="rank-status"><div class="rs-val" style="color:${unlocked?r.c:"var(--dim)"}">${current?"ACTUEL":unlocked?"✓":"🔒"}</div></div>`;
+    rl.appendChild(div);
+  });
+}
+
+// ── RENDER SETTINGS ───────────────────────────────────────────────────────────
+function renderSettings(){
+  document.getElementById("goal-val").textContent=P.dailyGoal;
+  const mq=document.getElementById("settings-main-quests");mq.innerHTML="";
+  mainQuests.forEach(q=>{
+    const catIcon=CATS.find(c=>c.key===q.cat)?.icon||"";
+    mq.innerHTML+=`<div class="ss-item">
+      <div class="ss-item-label">${catIcon} ${q.title}</div>
+      <div class="ss-xp">+${q.xp}</div>
+      <button class="ss-edit" onclick="editQuest('main','${q.id}')">✎</button>
+      <div class="ss-del" onclick="delQuest('main','${q.id}')">🗑</div>
+    </div>`;
+  });
+  const sq=document.getElementById("settings-sec-quests");sq.innerHTML="";
+  secQuests.forEach(q=>{
+    const catIcon=CATS.find(c=>c.key===q.cat)?.icon||"";
+    sq.innerHTML+=`<div class="ss-item">
+      <div class="ss-item-label">${catIcon} ${q.title}</div>
+      <div class="ss-xp">+${q.xp}</div>
+      <button class="ss-edit" onclick="editQuest('sec','${q.id}')">✎</button>
+      <div class="ss-del" onclick="delQuest('sec','${q.id}')">🗑</div>
+    </div>`;
+  });
+  const pq=document.getElementById("settings-pen-quests");pq.innerHTML="";
+  penQuests.forEach(q=>{
+    pq.innerHTML+=`<div class="ss-item">
+      <div class="ss-toggle${q.active?" on":""}" onclick="togglePen('${q.id}')"></div>
+      <div class="ss-item-label">${q.title}</div>
+      <div class="ss-xp">+${q.xp}</div>
+      <button class="ss-edit" onclick="editQuest('pen','${q.id}')">✎</button>
+      <div class="ss-del" onclick="delQuest('pen','${q.id}')">🗑</div>
+    </div>`;
+  });
+  const bq=document.getElementById("settings-bonus-quests");bq.innerHTML="";
+  bonusQuests.forEach(q=>{
+    bq.innerHTML+=`<div class="ss-item">
+      <div class="ss-item-label">${q.title}</div>
+      <div class="ss-xp">+${q.xp}</div>
+      <button class="ss-edit" onclick="editQuest('bonus','${q.id}')">✎</button>
+      <div class="ss-del" onclick="delQuest('bonus','${q.id}')">🗑</div>
+    </div>`;
+  });
+}
+function changeGoal(d){
+  P.dailyGoal=Math.min(Math.max(P.dailyGoal+d,1),20);
+  document.getElementById("goal-val").textContent=P.dailyGoal;
+  playSfx("click");save();renderTop();
+}
+function togglePen(id){
+  const q=penQuests.find(x=>x.id===id);if(q){q.active=!q.active;playSfx("click");save();renderSettings();}
+}
+
+// ── MODAL ─────────────────────────────────────────────────────────────────────
+function openModal(title,v1,v2,mode,data,showCat){
+  document.getElementById("modal-title").textContent=title;
+  document.getElementById("modal-input1").value=v1||"";
+  document.getElementById("modal-input2").value=v2||"";
+  document.getElementById("modal-select").style.display=showCat?"block":"none";
+  document.getElementById("modal").classList.add("show");
+  modalMode=mode;modalData=data;playSfx("open");
+}
+function closeModal(){document.getElementById("modal").classList.remove("show");modalMode=null;modalData=null;}
+function confirmModal(){
+  const t=document.getElementById("modal-input1").value.trim().toUpperCase();
+  const xp=Math.min(Math.max(parseInt(document.getElementById("modal-input2").value)||30,1),999);
+  const cat=document.getElementById("modal-select").value;
+  if(!t){return;}
+  if(modalMode==="add-personal")personalQuests.push({id:"p"+Date.now(),title:t,xp,cat:"personal"});
+  else if(modalMode==="add-main")mainQuests.push({id:"m"+Date.now(),title:t,xp,cat});
+  else if(modalMode==="add-main-cat")mainQuests.push({id:"m"+Date.now(),title:t,xp,cat:modalData});
+  else if(modalMode==="add-sec")secQuests.push({id:"s"+Date.now(),title:t,xp,cat});
+  else if(modalMode==="add-pen")penQuests.push({id:"pn"+Date.now(),title:t,xp,active:false});
+  else if(modalMode==="add-bonus")bonusQuests.push({id:"b"+Date.now(),title:t,xp});
+  else if(modalMode==="edit"){
+    const [list,id]=modalData;
+    const arr=list==="main"?mainQuests:list==="sec"?secQuests:list==="pen"?penQuests:bonusQuests;
+    const q=arr.find(x=>x.id===id);if(q){q.title=t;q.xp=xp;if(document.getElementById("modal-select").style.display!=="none"&&(list==="main"||list==="sec"))q.cat=cat;}
+  }
+  closeModal();playSfx("complete");save();
+  renderDaily();renderSettings();
+  if(document.getElementById("cat-detail").classList.contains("show"))refreshCatDetail();
+}
+function openAddPersonal(){openModal("NOUVELLE QUÊTE PERSONNELLE","","30","add-personal",null,false);}
+function openAddMain(){openModal("NOUVELLE QUÊTE PRINCIPALE","","30","add-main",null,true);}
+function openAddMainToCat(cat){openModal("NOUVELLE QUÊTE — "+cat.toUpperCase(),"","30","add-main-cat",cat,false);}
+function openAddSec(){openModal("NOUVELLE QUÊTE SECONDAIRE","","20","add-sec",null,true);}
+function openAddPen(){openModal("NOUVELLE QUÊTE DE PÉNALITÉ","","80","add-pen",null,false);}
+function openAddBonus(){openModal("NOUVELLE QUÊTE BONUS","","40","add-bonus",null,false);}
+function editQuest(list,id){
+  const arr=list==="main"?mainQuests:list==="sec"?secQuests:list==="pen"?penQuests:bonusQuests;
+  const q=arr.find(x=>x.id===id);if(!q)return;
+  openModal("MODIFIER LA QUÊTE",q.title,q.xp,"edit",[list,id],(list==="main"||list==="sec"));
+  if(q.cat)document.getElementById("modal-select").value=q.cat;
+}
+function delQuest(list,id){
+  if(!confirm("SUPPRIMER CETTE QUÊTE ?"))return;
+  if(list==="main")mainQuests=mainQuests.filter(q=>q.id!==id);
+  else if(list==="sec")secQuests=secQuests.filter(q=>q.id!==id);
+  else if(list==="pen")penQuests=penQuests.filter(q=>q.id!==id);
+  else bonusQuests=bonusQuests.filter(q=>q.id!==id);
+  delete completedToday[id];
+  playSfx("click");save();renderSettings();renderDaily();
+}
+
+// ── PROFILE ───────────────────────────────────────────────────────────────────
+function editName(){
+  const n=prompt("ENTREZ VOTRE NOM DE HUNTER:");
+  if(n&&n.trim()){P.name=n.trim().toUpperCase();save();renderTop();renderStatus();}
+}
+function openAddPoints(){
+  if(!P.aptPoints)return;
+  const a=prompt("DISTRIBUER UN POINT :\n1=FOR 2=VIT 3=AGI 4=INT 5=PER");
+  const map={"1":"for","2":"vit","3":"agi","4":"int","5":"per"};
+  if(map[a]){P.attrs[map[a]]++;P.aptPoints--;playSfx("complete");sysNotif("ATTRIBUT AMÉLIORÉ","");save();renderStatus();}
+}
+function confirmReset(){
+  if(confirm("RÉINITIALISER TOUTE LA PROGRESSION ?")){
+    P={name:P.name,totalXp:0,attrs:{for:10,vit:10,agi:10,int:10,per:10},aptPoints:0,streak:0,lastActive:today(),dailyGoal:5,penaltyDay:null};
+    completedToday={};penaltyActive=false;personalQuests=[];
+    mainQuests=JSON.parse(JSON.stringify(DEFAULT_MAIN));secQuests=JSON.parse(JSON.stringify(DEFAULT_SEC));
+    penQuests=JSON.parse(JSON.stringify(DEFAULT_PEN));bonusQuests=JSON.parse(JSON.stringify(DEFAULT_BONUS));
+    save();renderTop();renderDaily();renderSettings();sysNotif("SYSTÈME RÉINITIALISÉ","");
+  }
+}
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+function init(){
+  load();
+  setTimeout(()=>{
+    document.getElementById("loading").style.transition="opacity 0.6s";
+    document.getElementById("loading").style.opacity="0";
+    setTimeout(()=>{
+      document.getElementById("loading").style.display="none";
+      document.getElementById("app").style.display="flex";
+      renderTop();renderDaily();startTimer();
+      playSfx("ping");
+      setTimeout(()=>sysNotif("[ SYSTÈME ACTIVÉ ]","BIENVENUE, "+P.name),300);
+      if(penaltyActive){
+        setTimeout(()=>{
+          vibrate([300,100,300,100,600]);
+          playSfx("danger");
+          sysNotif("QUÊTES DE PÉNALITÉ ACTIVES !","","danger",3500);
+        },2500);
+      }
+    },600);
+  },3800);
+}
+history.pushState(null,null,location.href);
+window.onpopstate=()=>history.pushState(null,null,location.href);
+init();
+</script>
+</body>
+</html>
